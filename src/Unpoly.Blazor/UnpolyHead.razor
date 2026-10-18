@@ -19,6 +19,8 @@
     {
         var sb = new StringBuilder();
 
+        sb.AppendLine("up.log.config.banner = false;");
+
         // 📖 https://unpoly.com/targeting-fragments
         sb.Append("up.protocol.config.csrfHeader = ").Append(Json(Options.AntiforgeryHeaderName)).AppendLine(";");
 
