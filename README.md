@@ -74,7 +74,7 @@ so `dotnet run` stays the whole workflow. Source: [`templates/`](templates/).
 mkdir -p .claude/skills/unpoly-blazor
 for f in SKILL SERVER ATTRIBUTES TROUBLESHOOTING; do
   curl -o .claude/skills/unpoly-blazor/$f.md \
-    https://raw.githubusercontent.com/chicuong2k3/Unpoly.Blazor/main/.claude/skills/unpoly-blazor/$f.md
+    https://raw.githubusercontent.com/magnumopus161/Unpoly.Blazor/main/.claude/skills/unpoly-blazor/$f.md
 done
 ```
 

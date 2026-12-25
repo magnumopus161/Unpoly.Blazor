@@ -9,8 +9,8 @@
     <Description>`dotnet new unpoly-blazor`: a Blazor static SSR app wired for Unpoly 3, optionally with Tailwind CSS.</Description>
     <PackageTags>dotnet-new;templates;unpoly;blazor;ssr</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/chicuong2k3/Unpoly.Blazor</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/chicuong2k3/Unpoly.Blazor</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/magnumopus161/Unpoly.Blazor</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/magnumopus161/Unpoly.Blazor</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
 
     <TargetFramework>net10.0</TargetFramework>

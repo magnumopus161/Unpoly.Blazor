@@ -18,8 +18,8 @@
     <PackageTags>unpoly;blazor;ssr;aspnetcore;hypermedia;htmx</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/chicuong2k3/Unpoly.Blazor</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/chicuong2k3/Unpoly.Blazor</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/magnumopus161/Unpoly.Blazor</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/magnumopus161/Unpoly.Blazor</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
