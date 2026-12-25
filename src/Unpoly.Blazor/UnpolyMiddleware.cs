@@ -21,13 +21,19 @@ public static class UnpolyMiddleware
     public static IApplicationBuilder UseUnpoly(this IApplicationBuilder app) =>
         app.Use(async (ctx, next) =>
         {
+            RedirectCarry.Restore(ctx);
+
             ctx.Response.OnStarting(() =>
             {
+                RedirectCarry.Save(ctx);
+                DropMethodCookieOnRedirect(ctx.Response);
+
                 // X-Up-Mode and X-Up-Context are here because a response may legitimately
                 // differ by them -- different content for an overlay, or content that depends
                 // on layer context. Without them two layers share one cache entry.
                 // 📖 https://unpoly.com/context
-                ctx.UpVary("X-Up-Target", "X-Up-Version", "X-Up-Mode", "X-Up-Context");
+                ctx.UpVary("X-Up-Target", "X-Up-Version", "X-Up-Mode", "X-Up-Context",
+                    "X-Up-Fail-Target", "X-Up-Fail-Mode", "X-Up-Fail-Context", "X-Up-Origin-Mode");
                 return Task.CompletedTask;
             });
 
@@ -36,12 +42,28 @@ public static class UnpolyMiddleware
             try
             {
                 await next();
+
+                // Writing through BodyWriter leaves the bytes in a buffer over OUR stream; they
+                // are lost, and the page arrives empty, unless flushed before it is put back.
+                var writer = ctx.Response.BodyWriter;
+                if (writer.CanGetUnflushedBytes && writer.UnflushedBytes > 0)
+                    await writer.FlushAsync();
             }
             finally
             {
                 ctx.Response.Body = body;
             }
         });
+
+    // The page after a redirect is a GET; the cookie would tell Unpoly it came from a POST.
+    static void DropMethodCookieOnRedirect(HttpResponse response)
+    {
+        if (response.StatusCode is < 300 or >= 400) return;
+
+        var cookies = response.Headers.SetCookie;
+        var kept = cookies.Where(c => c?.StartsWith("_up_method=", StringComparison.Ordinal) != true).ToArray();
+        if (kept.Length != cookies.Count) response.Headers.SetCookie = kept;
+    }
 }
 
 /// <summary>

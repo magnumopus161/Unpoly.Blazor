@@ -31,10 +31,33 @@ public static class UpRequest
     public static string? UpFailTarget(this HttpContext c) => c.Request.Headers["X-Up-Fail-Target"];
 
     /// <summary>Splits X-Up-Target into trimmed selectors. Empty when the header is absent.</summary>
-    public static string[] UpTargets(this HttpContext c) =>
-        c.UpTarget() is { Length: > 0 } t
-            ? t.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            : [];
+    public static string[] UpTargets(this HttpContext c) => SplitTargets(c.UpTarget());
+
+    // A comma inside brackets or quotes belongs to the selector: "div:has(.a, .b)" is one target.
+    static string[] SplitTargets(string? list)
+    {
+        if (string.IsNullOrEmpty(list)) return [];
+
+        var parts = new List<string>();
+        int depth = 0, start = 0;
+        var quote = '\0';
+        for (var i = 0; i < list.Length; i++)
+        {
+            var ch = list[i];
+            if (ch == '\\') i++;
+            else if (quote != '\0') { if (ch == quote) quote = '\0'; }
+            else if (ch is '"' or '\'') quote = ch;
+            else if (ch is '(' or '[') depth++;
+            else if (ch is ')' or ']') depth--;
+            else if (ch == ',' && depth == 0)
+            {
+                parts.Add(list[start..i]);
+                start = i + 1;
+            }
+        }
+        parts.Add(list[start..]);
+        return [.. parts.Select(p => p.Trim()).Where(p => p.Length > 0)];
+    }
 
     /// <summary>
     /// True when the client asked for specific fragments rather than the whole page.
@@ -94,10 +117,7 @@ public static class UpRequest
     }
 
     /// <summary>X-Up-Fail-Target, split and trimmed. Empty when the header is absent.</summary>
-    public static string[] UpFailTargets(this HttpContext c) =>
-        c.UpFailTarget() is { Length: > 0 } t
-            ? t.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            : [];
+    public static string[] UpFailTargets(this HttpContext c) => SplitTargets(c.UpFailTarget());
 
     /// <summary>True when the client wants no content at all (:none). Safe to answer 204.</summary>
     public static bool WantsNothing(this HttpContext c) => c.UpTargets() is [":none"];
@@ -107,7 +127,7 @@ public static class UpRequest
     /// what is matched, so they must be stripped before a selector is classified.
     /// 📖 https://unpoly.com/targeting-fragments
     /// </summary>
-    private static readonly string[] TargetModifiers = [":before", ":after", ":maybe", ":content"];
+    private static readonly string[] TargetModifiers = ["::before", "::after", ":before", ":after", ":maybe", ":content"];
 
     /// <summary>
     /// Strips trailing modifiers so ".tasks:after" compares as ".tasks" and "body:after"
@@ -207,6 +227,8 @@ public static class UpRequest
     /// <summary>X-Up-Fail-Context — the layer context to use when the response fails.</summary>
     public static T? UpFailContext<T>(this HttpContext c) => ReadContext<T>(c, "X-Up-Fail-Context");
 
+    static readonly System.Text.Json.JsonSerializerOptions ContextJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
     private static T? ReadContext<T>(HttpContext c, string header)
     {
         var raw = c.Request.Headers[header].ToString();
@@ -214,7 +236,8 @@ public static class UpRequest
 
         try
         {
-            return System.Text.Json.JsonSerializer.Deserialize<T>(raw);
+            // The client writes JavaScript names; a record declares .NET ones.
+            return System.Text.Json.JsonSerializer.Deserialize<T>(raw, ContextJson);
         }
         catch (System.Text.Json.JsonException)
         {

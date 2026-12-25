@@ -150,3 +150,21 @@ public class FormTests(UnpolyFixture fx)
         Assert.Equal("900000", await p.Js<string?>("document.querySelector('select[name=maxPrice]')?.value ?? null"));
     }
 }
+
+[Collection("unpoly")]
+public class AntiforgeryTests(UnpolyFixture fx)
+{
+    [Fact]
+    public async Task A_form_is_accepted_after_the_token_in_head_went_stale()
+    {
+        await using var p = await Probe.Create(fx);
+        await p.Goto("/shop");
+        // What signing in or out does to the token <head> was rendered with.
+        await p.Exec("up.protocol.config.csrfToken = 'stale';");
+
+        await p.Click("form.refresh button");
+        await p.Page.WaitForTimeoutAsync(800);
+
+        Assert.DoesNotContain(400, p.StatusesFor("/shop"));
+    }
+}

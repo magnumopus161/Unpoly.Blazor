@@ -2,20 +2,24 @@
 <html lang="en">
 
 <head>
-    @* On a fragment request Unpoly is already running in the page, so the assets are pure
-       waste. <HeadOutlet /> stays outside so <PageTitle> keeps working. *@
+    @* A fragment request needs no charset or viewport again. <HeadOutlet /> stays outside the
+       wrapper so <PageTitle> keeps working. *@
     <UpChrome>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <base href="/" />
-        <link rel="stylesheet" href="@Assets["app.css"]" />
-
-        @* Application scripts belong in <head defer>. In <body> they re-execute on every
-           swap of that region. 📖 https://unpoly.com/legacy-scripts *@
-        <script src="@Assets["js/app.js"]" defer></script>
-
-        <UnpolyHead />
     </UpChrome>
+
+    @* Stylesheets, scripts and UnpolyHead stay OUTSIDE UpChrome: a fragment response whose
+       <head> carries no assets reads to Unpoly as "the assets changed", and it raises
+       up:assets:changed on every navigation. *@
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+
+    @* Application scripts belong in <head defer>. In <body> they re-execute on every
+       swap of that region. 📖 https://unpoly.com/legacy-scripts *@
+    <script src="@Assets["js/app.js"]" defer></script>
+
+    <UnpolyHead />
 
     <HeadOutlet />
 </head>

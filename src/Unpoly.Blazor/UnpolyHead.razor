@@ -4,14 +4,17 @@
 @inject UnpolyOptions Options
 @inject IAntiforgery Antiforgery
 
-<link rel="stylesheet" href="/_content/Unpoly.Blazor/unpoly.min.css" />
-<script src="/_content/Unpoly.Blazor/unpoly.min.js"></script>
-<script>@(new MarkupString(BuildScript()))</script>
+<link rel="stylesheet" href="@(Ctx?.Request.PathBase.Value)/_content/Unpoly.Blazor/unpoly.min.css" />
+<script src="@(Ctx?.Request.PathBase.Value)/_content/Unpoly.Blazor/unpoly.min.js" nonce="@Nonce"></script>
+<script nonce="@Nonce">@(new MarkupString(BuildScript()))</script>
 
 @code {
     // Null outside static SSR. Without it there is no request to mint a CSRF token for,
     // so the token line is simply omitted.
     [CascadingParameter] public HttpContext? Ctx { get; set; }
+
+    /// <summary>The Content-Security-Policy nonce for the two scripts, when the policy asks for one.</summary>
+    [Parameter] public string? Nonce { get; set; }
 
     static string Json(string s) => JsonSerializer.Serialize(s);
 
@@ -30,8 +33,22 @@
         // 📖 https://unpoly.com/up.protocol.config
         // RequestToken is nullable; without a token there is nothing useful to emit and
         // Unpoly would send the literal "null" on every unsafe request.
-        if (Ctx is not null && Antiforgery.GetAndStoreTokens(Ctx).RequestToken is { } token)
+        if (Ctx is not null && Antiforgery.GetAndStoreTokens(Ctx) is { RequestToken: { } token } tokens)
+        {
             sb.Append("up.protocol.config.csrfToken = ").Append(Json(token)).AppendLine(";");
+
+            // That token dates from this page load, and signing in or out makes it stale while
+            // <head> stays put. ASP.NET reads the header before the form field, so: a form that
+            // carries its own token sends no header, and anything else takes the newest token
+            // on the page.
+            var field = Json(tokens.FormFieldName);
+            var header = Json(Options.AntiforgeryHeaderName);
+            sb.Append("up.on('up:request:load', function (event) { var request = event.request;")
+              .Append(" if (!request.headers[").Append(header).Append("]) return;")
+              .Append(" if (request.params && request.params.get(").Append(field).Append(")) delete request.headers[").Append(header).Append("];")
+              .Append(" else { var input = document.querySelector('input[name=' + JSON.stringify(").Append(field).Append(") + ']');")
+              .Append(" if (input && input.value) request.headers[").Append(header).AppendLine("] = input.value; } });");
+        }
 
         sb.Append("up.fragment.config.mainTargets = ")
           .Append(JsonSerializer.Serialize(Options.MainTargets))

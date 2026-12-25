@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
@@ -28,9 +30,23 @@ public static class UpResponse
     /// </summary>
     public static void UpRetarget(this HttpContext c, string cssSelector)
     {
-        c.Response.Headers["X-Up-Target"] = cssSelector;
+        c.Response.Headers["X-Up-Target"] = AsciiSelector(cssSelector);
         c.Items[RetargetKey] = cssSelector;
     }
+
+    // Kestrel refuses a header outside US-ASCII with an exception, and "#giỏ-hàng" is a legal
+    // id. CSS has its own escape for any code point, so the selector keeps matching.
+    static string AsciiSelector(string selector) =>
+        Ascii.IsValid(selector)
+            ? selector
+            : string.Concat(selector.EnumerateRunes().Select(r => r.IsAscii ? r.ToString() : $"\\{r.Value:X} "));
+
+    // The URL form of the same rule: percent-encoded UTF-8.
+    static string AsciiUrl(string url) =>
+        Ascii.IsValid(url)
+            ? url
+            : string.Concat(url.EnumerateRunes().Select(r =>
+                r.IsAscii ? r.ToString() : Uri.EscapeDataString(r.ToString())));
 
     const string RetargetKey = "Unpoly.Blazor.Retarget";
 
@@ -101,12 +117,14 @@ public static class UpResponse
     /// 📖 https://unpoly.com/url-patterns
     /// </summary>
     public static void UpExpireCache(this HttpContext c, string urlPattern = "*")
-        => c.Response.Headers["X-Up-Expire-Cache"] = urlPattern;
+        => c.Response.Headers["X-Up-Expire-Cache"] = AsciiUrl(urlPattern);
 
     /// <summary>
     /// X-Up-Expire-Cache: false — keep the cache that a non-GET request would otherwise clear.
     /// For a POST that changed nothing the user can see, such as recording an analytics hit.
     /// </summary>
+    [Obsolete("Unpoly expires its cache before it sends a non-GET request, so no response header "
+              + "can undo that. Set [up-expire-cache=false] on the link or form instead.")]
     public static void UpKeepCache(this HttpContext c)
         => c.Response.Headers["X-Up-Expire-Cache"] = "false";
 
@@ -118,7 +136,7 @@ public static class UpResponse
     /// 📖 https://unpoly.com/url-patterns
     /// </summary>
     public static void UpEvictCache(this HttpContext c, string urlPattern = "*")
-        => c.Response.Headers["X-Up-Evict-Cache"] = urlPattern;
+        => c.Response.Headers["X-Up-Evict-Cache"] = AsciiUrl(urlPattern);
 
     // ─────────────────────────────────────────────────────────────
     // PHASE B · Conditional requests           📖 /conditional-requests
@@ -150,8 +168,11 @@ public static class UpResponse
         var truncated = lastModified?.AddTicks(-(lastModified.Value.Ticks % TimeSpan.TicksPerSecond));
         if (truncated is not null) c.Response.Headers.LastModified = truncated.Value.ToString("R");
 
-        var fresh = etag is not null && MatchesETag(c, etag)
-                 || truncated is not null && NotNewerThan(c, truncated.Value);
+        // A client that sent If-None-Match is asking by version; the date is then ignored, or a
+        // change within the same second would be reported as no change (RFC 9110 §13.1.3).
+        var fresh = etag is not null && c.Request.Headers.IfNoneMatch.Count > 0
+            ? MatchesETag(c, etag)
+            : truncated is not null && NotNewerThan(c, truncated.Value);
 
         if (fresh) c.Response.StatusCode = StatusCodes.Status304NotModified;
         return fresh;
@@ -176,7 +197,9 @@ public static class UpResponse
     private static bool NotNewerThan(HttpContext c, DateTimeOffset lastModified)
     {
         var header = c.Request.Headers.IfModifiedSince.ToString();
-        return DateTimeOffset.TryParse(header, out var since) && lastModified <= since;
+        // An HTTP date is English whatever the server's culture reads and writes.
+        return DateTimeOffset.TryParse(header, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var since)
+            && lastModified <= since;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -250,7 +273,7 @@ public static class UpResponse
     /// 📖 https://unpoly.com/updating-history
     /// </summary>
     public static void UpLocation(this HttpContext c, string url)
-        => c.Response.Headers["X-Up-Location"] = url;
+        => c.Response.Headers["X-Up-Location"] = AsciiUrl(url);
 
     /// <summary>
     /// X-Up-Method — the HTTP method Unpoly should record for this location, plain text.
@@ -269,12 +292,20 @@ public static class UpResponse
     /// Unpoly request was involved to put a header on.
     ///
     /// Unpoly pops the cookie (reads it, then deletes it) during boot, so it is single-use.
-    /// Set it only when rendering a full document in response to a non-GET.
+    /// Nothing is written where no full page boots from this response: on a GET, on an Unpoly
+    /// request, or on a redirect. A cookie written there would stay until some later page load
+    /// and tell Unpoly that page came from a POST.
     /// 📖 https://unpoly.com/X-Up-Method
     /// </summary>
     public static void UpMethodCookie(this HttpContext c, string? method = null)
-        => c.Response.Cookies.Append("_up_method", (method ?? c.Request.Method).ToUpperInvariant(),
+    {
+        var value = (method ?? c.Request.Method).ToUpperInvariant();
+        if (c.IsUnpoly() || value is "GET" or "HEAD") return;
+
+        // UseUnpoly takes it off again if the response turns out to be a redirect.
+        c.Response.Cookies.Append("_up_method", value,
             new CookieOptions { Path = "/", HttpOnly = false, IsEssential = true });
+    }
 
     // ─────────────────────────────────────────────────────────────
     // PHASE F · Events                         📖 /flashes
