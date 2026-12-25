@@ -3,7 +3,10 @@
 For each Unpoly concept: **when you reach for it**, **which attribute**, a Razor snippet, and
 what goes wrong. Ordered by how often you need it.
 
-Read `SKILL.md` for the C# API and its contracts. Use this file while writing markup.
+Read `SERVER.md` for the C# API and its contracts. Use this file while writing markup.
+
+## Contents
+Targeting · Links · Forms · Loading · Caching · Passive updates · Overlays · History · Animation · Scripts · Assets · Decision table
 
 **The default is: no attribute at all.** `AddUnpoly` routes every `<a>` and `<form>` through
 Unpoly already, and they swap `MainTargets`. Add an attribute only when you want something
@@ -66,7 +69,7 @@ extending the list.
 |---|---|---|
 | Prefetch on hover | `up-preload` | one request per hover — never put it on every card in a grid |
 | Follow on mousedown | `up-instant` | changes click semantics; breaks drag and `[up-confirm]` |
-| Load when scrolled into view | `up-defer="reveal"` | pair with `up-follow="false"` |
+| Load later, when scrolled into view | `up-defer="reveal"` with `up-href="/url"` | the element needs an `id` or unique selector, and the response must contain it |
 | Ask before doing it | `up-confirm="Xoá thật?"` | none |
 | Skip the 15-second cache | `up-cache="false"` | a request that could have been free |
 | No progress bar for this one | `up-background` | none |
@@ -87,7 +90,7 @@ users experience as the page reacting before they clicked.
 
 ## Forms — "validate, submit, disable"
 
-**When:** any `<form>`. These are the attributes; the C# contract is in `SKILL.md`
+**When:** any `<form>`. These are the attributes; the C# contract is in `SKILL.md` and `SERVER.md`
 (`IsUpValidating()` before any write, 422 on invalid).
 
 | Want | Attribute |
@@ -196,7 +199,7 @@ by the time the request is in flight — the loading state only exists on the cl
 
     protected override void OnParametersSet()
     {
-        NotModified = Ctx.UpNotModified(Catalog.ETag, Catalog.LastModified);
+        NotModified = Ctx.UpNotModified(Catalog.ETag);   // ETag only, see SERVER.md
         if (NotModified) return;
 
         Items = Catalog.Query(Category);
@@ -230,7 +233,8 @@ idempotent.
 
 ```razor
 @* HUNGRY: three rules, all learned the hard way.
-   1. never inside <UpChrome> without Provides -- the selector gets stripped
+   1. never inside <UpChrome>, even with Provides: hungry selectors are not sent in
+      X-Up-Target, so the server strips the element
    2. must carry a derivable selector, so give it an [id]
    3. in Blazor, the layout renders BEFORE the page's handler, so if it reflects something
       a handler just did, the handler must POST-redirect-GET *@
@@ -433,7 +437,7 @@ page load and breaks overlays. Offer the reload; let the user pick the moment.
 | "Show errors in the form, not the page" | `up-fail-target` + answer 422 |
 | "Check the field as they type" | `up-validate` + `up-watch-event="input"` |
 | "Filter without a Submit button" | `up-autosubmit` on a `method="get"` form |
-| "Load more as they scroll" | `up-target=".list:after, .more"` + `up-defer="reveal"` |
+| "Load more as they scroll" | `<a class="more" href="/items?page=2" up-defer="reveal" up-target=".list:after, .more">` |
 | "Keep this in sync everywhere" | `up-hungry` + `[id]` |
 | "Refresh this every few seconds" | `up-poll` + `up-etag` |
 | "Don't lose what they typed" | `up-keep` |

@@ -29,6 +29,9 @@ dotnet run --project sample/Jubin
 ```csharp
 // Program.cs
 builder.Services.AddUnpoly(o => o.MainTargets = [".content"]);
+// ...
+app.UseUnpoly();        // before UseAntiforgery
+app.UseAntiforgery();
 ```
 
 ```razor
@@ -63,26 +66,26 @@ so `dotnet run` stays the whole workflow. Source: [`templates/`](templates/).
 
 ## For AI agents using this library
 
-[`.claude/skills/unpoly-blazor/SKILL.md`](.claude/skills/unpoly-blazor/SKILL.md) is a
-consumer-facing reference: setup, the API that currently exists, and the mistakes worth
-checking first. Copy it into the consuming project:
+[`.claude/skills/unpoly-blazor/`](.claude/skills/unpoly-blazor/) is a consumer-facing skill:
+`SKILL.md` (setup, form contract, rules), `SERVER.md` (C# API), `ATTRIBUTES.md` (markup) and
+`TROUBLESHOOTING.md`. Copy the whole folder into the consuming project:
 
 ```bash
 mkdir -p .claude/skills/unpoly-blazor
-curl -o .claude/skills/unpoly-blazor/SKILL.md   https://raw.githubusercontent.com/chicuong2k3/Unpoly.Blazor/main/.claude/skills/unpoly-blazor/SKILL.md
+for f in SKILL SERVER ATTRIBUTES TROUBLESHOOTING; do
+  curl -o .claude/skills/unpoly-blazor/$f.md \
+    https://raw.githubusercontent.com/chicuong2k3/Unpoly.Blazor/main/.claude/skills/unpoly-blazor/$f.md
+done
 ```
 
-Claude Code picks it up automatically. Other agents read it as plain markdown — point their
-`AGENTS.md` at the file. It is deliberately **not** an MCP server: this is static reference
+Claude Code picks it up automatically. Other agents read it as plain markdown - point their
+`AGENTS.md` at `SKILL.md`. It is deliberately **not** an MCP server: this is static reference
 text, and a server process would add installation and a runtime for nothing.
-
-Note the file states which methods exist and which throw. That is load-bearing — without it
-an agent will confidently suggest `UpAcceptLayer` and hand you a `NotImplementedException`.
 
 ## Status
 
-**All 7 phases complete · 24/24 protocol headers · every documented concept demonstrated · 89 tests.**
-Nothing in the library throws any more.
+**All 7 phases complete · every documented concept demonstrated.**
+Response headers set before a redirect are carried to the page redirected to.
 
 - [`TASKS.md`](TASKS.md) — the phase-by-phase plan and what to do next
 - [`VERIFY.md`](VERIFY.md) — the acceptance tests each phase must pass to count as done

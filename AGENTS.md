@@ -35,8 +35,8 @@ This changes the usual trade-offs:
    report what it *saw*, not just pass — a bare verdict hides a check measuring the wrong
    element, which has happened here.
 7. **Update `TASKS.md` in the same change** that completes a checkbox.
-8. **Update `.claude/skills/unpoly-blazor/SKILL.md` whenever the public API changes.**
-   That file tells downstream agents which methods exist and which throw. A stale copy is
+8. **Update `.claude/skills/unpoly-blazor/` whenever the public API changes** (`SERVER.md`, plus
+   `SKILL.md` if a rule or setup step changes, and `TROUBLESHOOTING.md` for a new trap). It tells downstream agents which methods exist and which throw. A stale copy is
    worse than none: it makes an agent recommend a method that throws. Treat it as part of
    the API, not as documentation.
 9. **No module is skipped.** All 17 are enumerated, including the five that have no server
@@ -66,7 +66,7 @@ This changes the usual trade-offs:
    exercised" list stays honest, and that list is where the next sample feature comes from.
    Line numbers drift — the token after the dot is what to grep.
 14. **Marking something ➖ in `CONCEPTS.md` means adding it to the skill's "Reach for HTML
-   first" table.** ➖ means *we* have nothing to write, not that a caller has nothing to
+   first" table** (in `SKILL.md`). ➖ means *we* have nothing to write, not that a caller has nothing to
    know — it is precisely where an agent would otherwise invent a C# helper for something
    that is one attribute. The ➖ list is the most useful thing the skill carries.
 
