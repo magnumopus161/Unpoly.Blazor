@@ -36,7 +36,7 @@ This changes the usual trade-offs:
    element, which has happened here.
 7. **Update `TASKS.md` in the same change** that completes a checkbox.
 8. **Update `.claude/skills/unpoly-blazor/` whenever the public API changes** (`SERVER.md`, plus
-   `SKILL.md` if a rule or setup step changes, and `TROUBLESHOOTING.md` for a new trap). It tells downstream agents which methods exist and which throw. A stale copy is
+   `SKILL.md` if a rule or setup step changes, and `TROUBLESHOOTING.md` for a new trap, `UX.md` or `PERFORMANCE.md` when behaviour or cost changes). It tells downstream agents which methods exist and which throw. A stale copy is
    worse than none: it makes an agent recommend a method that throws. Treat it as part of
    the API, not as documentation.
 9. **No module is skipped.** All 17 are enumerated, including the five that have no server

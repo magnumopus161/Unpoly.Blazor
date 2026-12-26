@@ -67,12 +67,12 @@ so `dotnet run` stays the whole workflow. Source: [`templates/`](templates/).
 ## For AI agents using this library
 
 [`.claude/skills/unpoly-blazor/`](.claude/skills/unpoly-blazor/) is a consumer-facing skill:
-`SKILL.md` (setup, form contract, rules), `SERVER.md` (C# API), `ATTRIBUTES.md` (markup) and
+`SKILL.md` (setup, form contract, rules), `UX.md` (app-like behaviour), `PERFORMANCE.md`, `SERVER.md` (C# API), `ATTRIBUTES.md` (markup) and
 `TROUBLESHOOTING.md`. Copy the whole folder into the consuming project:
 
 ```bash
 mkdir -p .claude/skills/unpoly-blazor
-for f in SKILL SERVER ATTRIBUTES TROUBLESHOOTING; do
+for f in SKILL UX PERFORMANCE SERVER ATTRIBUTES TROUBLESHOOTING; do
   curl -o .claude/skills/unpoly-blazor/$f.md \
     https://raw.githubusercontent.com/magnumopus161/Unpoly.Blazor/main/.claude/skills/unpoly-blazor/$f.md
 done

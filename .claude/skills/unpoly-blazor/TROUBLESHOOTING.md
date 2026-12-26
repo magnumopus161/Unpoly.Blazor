@@ -3,7 +3,7 @@
 Find the symptom. Each entry is a mistake that fails quietly or misleadingly.
 
 ## Contents
-1-2 server errors · 3-9 swaps and forms · 10-12 layers, hungry, scripts · 13-19 caching, layouts, submit
+1-2 server errors · 3-9 swaps and forms · 10-12 layers, hungry, scripts · 13-22 caching, layouts, submit, forms · 23-29 scroll, URL, stale layout
 
 1. **The server log says `Writing to the response body is invalid for responses with status
    code 204` (or 304).** The page set a bodyless status and then rendered anyway — via
@@ -64,9 +64,8 @@ Find the symptom. Each entry is a mistake that fails quietly or misleadingly.
     `up.compiler` and return a destructor. Application scripts belong in `<head defer>`:
     a `<script>` in the body re-executes every time that region is swapped.
 
-13. **A handler appears to run twice.** Unpoly caches GET responses for 15 seconds and
-    revalidates: it renders the cached copy, then refetches and renders again. Keep GET
-    handlers idempotent.
+13. **A handler appears to run twice.** A cached GET response older than 15 seconds is rendered,
+    then refetched and rendered again. Keep GET handlers free of side effects.
 
 14. **An `[up-accept]` attribute is silently ignored.** It holds
     [relaxed JSON](https://unpoly.com/relaxed-json), and a hand-built string breaks on the
@@ -116,6 +115,26 @@ Find the symptom. Each entry is a mistake that fails quietly or misleadingly.
 22. **Posted values are all empty after a hand-written `<input>`.** With
     `[SupplyParameterFromForm] public ProfileModel? Model`, the field is `name="Model.Email"`,
     not `name="Email"`.
+
+23. **The page jumps to the top after saving.** The POST redirected back and the main element was
+    swapped. `up-scroll="false"` on that form. Not in global config: navigation would then land in
+    the middle of the next page.
+
+24. **A filter, tab or paginator works but the URL does not change.** Its target does not contain
+    the main element. Add `up-history="true"`.
+
+25. **`up-preload` sends nothing.** `up.network.config.autoCache` excludes the URL.
+
+26. **A menu or drawer stays open over the new page.** The layout was not swapped. Close it on
+    `up:location:changed`.
+
+27. **A widget is dead after navigating to its page, fine after reload.** Its script or style is
+    loaded per page. Load it in `<head>` everywhere.
+
+28. **Submitting to a payment or sign-in provider on another origin fails.** XHR cannot follow the
+    redirect. `up-submit="false"`.
+
+29. **`up-poll` never fires.** The console says the fragment is untargetable. Give it an `id`.
 
 ## Bugs in the `0.1.0` package
 

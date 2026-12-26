@@ -67,7 +67,7 @@ extending the list.
 
 | Want | Attribute | What it costs |
 |---|---|---|
-| Prefetch on hover | `up-preload` | one request per hover — never put it on every card in a grid |
+| Prefetch on hover | `up-preload` | one request per hover, never on every card in a grid; does nothing when `autoCache` excludes the URL |
 | Follow on mousedown | `up-instant` | changes click semantics; breaks drag and `[up-confirm]` |
 | Load later, when scrolled into view | `up-defer="reveal"` with `up-href="/url"` | the element needs an `id` or unique selector, and the response must contain it |
 | Ask before doing it | `up-confirm="Xoá thật?"` | none |
@@ -123,7 +123,7 @@ the result stays bookmarkable, Back works, and Unpoly can cache it. A POST break
 and clears Unpoly's cache on every change.
 
 ```razor
-<form method="get" up-autosubmit up-watch-delay="300" up-target=".listing">
+<form method="get" up-autosubmit up-watch-delay="300" up-target=".listing" up-history="true">
     <select name="collection">...</select>
 
     @* Without JavaScript there is no autosubmit. Leave a way through. *@
@@ -211,9 +211,8 @@ by the time the request is in flight — the loading state only exists on the cl
 Evict never shows it again. Use evict when the old value would be *wrong* rather than merely
 old — a price, a balance, a permission.
 
-**Pitfall:** a handler that appears to run twice. Unpoly caches GET responses for 15 seconds
-and revalidates: renders the cached copy, refetches, renders again. Keep GET handlers
-idempotent.
+**Pitfall:** a handler that appears to run twice. A cached GET response older than 15 seconds is
+shown, then refetched and rendered again. Keep GET handlers free of side effects.
 
 ---
 
@@ -326,12 +325,15 @@ silently does nothing — no DOM change, no console error. Put it in a named fun
 | Restore scroll on Back | `up-scroll="restore"` |
 
 ```razor
-@* A filter that should not fill the history with one entry per keystroke. *@
-<form method="get" up-autosubmit up-history="false" up-target=".listing">...</form>
+@* A filter whose view can be reloaded, shared and left with Back. *@
+<form method="get" up-autosubmit up-history="true" up-target=".listing">...</form>
 ```
 
-**Pitfall:** scroll position is **not** restored by default. Back re-renders and lands at the
-top unless a link opts in with `up-scroll="restore"`.
+**Pitfall:** history updates only when the swapped HTML contains the main element. A filter or
+paginator targeting `.listing` leaves the URL unchanged unless it says `up-history="true"`.
+
+Back restores the scroll position by itself. `up-scroll="restore"` is for a *link* that should
+return the user to where they were on that URL.
 
 ---
 
